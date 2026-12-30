@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard AI - Gmail Phishing Response & Email Segregation</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Header -->
+        <header class="main-header">
+            <div class="brand">
+                <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                    <h1>PhishGuard AI</h1>
+                    <p class="subtitle">Agentic Email Response & Automated Gmail Segregation System</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-outline btn-sm" onclick="openDevModal()" title="Meet the Developers of Team AOT">
+                    <i class="fa-solid fa-users-gear"></i> Team AOT Developers
+                </button>
+                <div class="gmail-status-card" id="backendStatusBadge" onclick="openBackendModal()" title="Click to view/configure Python Backend Server URL" style="cursor: pointer;">
+                    <i class="fa-solid fa-server" style="color: var(--accent-amber);"></i>
+                    <span id="backendStatusText">Netlify Mode</span>
+                </div>
+                <div class="gmail-status-card" id="gmailStatusBadge">
+                    <i class="fa-brands fa-google" style="color: #ea4335;"></i>
+                    <span id="gmailStatusText">Demo Inbox Active</span>
+                </div>
+                <div class="system-status">
+                    <span class="status-indicator active"></span>
+                    <span class="status-text">5 Agents Active</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Gmail Account Connection & Synchronization Bar -->
+        <section class="gmail-connect-bar">
+            <div class="gmail-inputs">
+                <div class="input-with-icon">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" id="gmailEmail" placeholder="Your Gmail (e.g. user@gmail.com)">
+                </div>
+                <div class="input-with-icon">
+                    <i class="fa-solid fa-key"></i>
+                    <input type="password" id="gmailAppPassword" placeholder="App Password (16-char)">
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="connectGmailAccount()">
+                    <i class="fa-solid fa-plug"></i> Connect Live Gmail
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="openHelpModal()" title="How to get Google App Password">
+                    <i class="fa-solid fa-circle-question"></i> Help / App Password Guide
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="openBackendModal()" title="Backend Server Settings">
+                    <i class="fa-solid fa-gears"></i> Backend Config
+                </button>
+            </div>
+            <div class="gmail-actions">
+                <button class="btn btn-secondary btn-sm" id="btnSyncOnly" onclick="syncEmailsOnly()" title="Fetch recent 10 email headers/messages from Gmail">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Sync Emails
+                </button>
+                <button class="btn btn-secondary btn-sm" id="btnSegregateOnly" onclick="segregateEmails()" title="Run 5-agent classification pipeline on fetched emails">
+                    <i class="fa-solid fa-filter"></i> Segregate Emails
+                </button>
+                <button class="btn btn-primary btn-sm" id="btnSyncAndSegregate" onclick="syncAndSegregateAll()" title="Fetch and classify in one fast parallel operation">
+                    <i class="fa-solid fa-rotate"></i> Sync & Segregate
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="loadDemoInbox()">
+                    <i class="fa-solid fa-vial"></i> Demo Inbox
+                </button>
+            </div>
+        </section>
+
+        <!-- Help Modal for Gmail App Password -->
+        <div class="modal-overlay hidden" id="helpModal">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3><i class="fa-brands fa-google" style="color: #ea4335;"></i> How to Connect Your Gmail Account</h3>
+                    <button class="close-btn" onclick="closeHelpModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p>To allow PhishGuard AI to securely fetch and segregate emails in your Gmail inbox, generate a 16-character <strong>Google App Password</strong>:</p>
+                    <ol class="help-steps">
+                        <li>Go to your <a href="https://myaccount.google.com/security" target="_blank">Google Account Security Settings</a>.</li>
+                        <li>Ensure <strong>2-Step Verification</strong> is enabled on your Google account.</li>
+                        <li>In the search bar at the top, type <code>App Passwords</code> (or go to <em>2-Step Verification &rarr; App Passwords</em>).</li>
+                        <li>Generate a new password with the app name <strong>"PhishGuard AI"</strong>.</li>
+                        <li>Copy the generated 16-character code (e.g., <code>abcd efgh ijkl mnop</code>) and paste it into the password box above.</li>
+                        <li>Ensure the Python Backend Server (<code>python backend/server.py</code>) is running.</li>
+                    </ol>
+                    <div class="modal-tip">
+                        <i class="fa-solid fa-shield-halved"></i> <strong>Security Note:</strong> Your password is only used in-memory for your local session and is never saved to external databases.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="fillDemoCredentials()">Auto-fill Demo Credentials</button>
+                    <button class="btn btn-primary" onclick="closeHelpModal()">Got It!</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backend Configuration Modal -->
+        <div class="modal-overlay hidden" id="backendModal">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3><i class="fa-solid fa-server" style="color: var(--accent-cyan);"></i> Python Backend Server Configuration</h3>
+                    <button class="close-btn" onclick="closeBackendModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;">PhishGuard AI connects to Gmail IMAP (port 993) and moves emails into custom Gmail labels via a lightweight Python backend server (<code>backend/server.py</code>).</p>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="font-weight: 600; font-size: 0.88rem; display: block; margin-bottom: 0.5rem; color: var(--text-primary);">Backend Server API URL:</label>
+                        <input type="text" id="backendUrlInput" placeholder="http://localhost:8000" style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 8px; background: #090d16; color: var(--text-primary); border: 1px solid var(--border-color); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; outline: none;">
+                        <span style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-top: 0.4rem;">Default: Auto-detects <code>http://localhost:8000</code> when running locally or specified cloud API server.</span>
+                    </div>
+                    <div class="modal-tip" style="background: rgba(6, 182, 212, 0.1); border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 0.85rem 1rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-terminal" style="color: var(--accent-cyan);"></i> <strong>Run Python Backend Locally:</strong><br>
+                        <code style="background: #000; padding: 0.2rem 0.4rem; border-radius: 4px; color: #a5f3fc; display: inline-block; margin-top: 0.4rem;">python backend/server.py</code>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="resetBackendUrl()">Reset Auto-Detect</button>
+                    <button class="btn btn-primary" onclick="saveBackendUrl()">Save Backend URL</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Overview Cards -->
+        <section class="analytics-row">
+            <div class="stat-card">
+                <div class="stat-icon total"><i class="fa-solid fa-inbox"></i></div>
+                <div class="stat-info">
+                    <span class="stat-val" id="cnt-total">6</span>
+                    <span class="stat-lbl">Total Scanned</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon quarantine"><i class="fa-solid fa-box-archive"></i></div>
+                <div class="stat-info">
+                    <span class="stat-val" id="cnt-quarantine">3</span>
+                    <span class="stat-lbl">Quarantined (High Risk)</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon review"><i class="fa-solid fa-user-shield"></i></div>
+                <div class="stat-info">
+                    <span class="stat-val" id="cnt-review">2</span>
+                    <span class="stat-lbl">Human Review (Medium)</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon safe"><i class="fa-solid fa-circle-check"></i></div>
+                <div class="stat-info">
+                    <span class="stat-val" id="cnt-safe">1</span>
+                    <span class="stat-lbl">Verified Safe (Low Risk)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace: Segregated Mailbox Tabs & Agent Forensics -->
+        <div class="main-grid">
+            <!-- Left Column: Segregated Mailboxes Queue -->
+            <section class="panel mailbox-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-folder-tree"></i> Segregated Email Mailboxes</h2>
+                    <span class="step-badge">Automated Gmail Labels</span>
+                </div>
+
+                <!-- Segregation Category Navigation Tabs -->
+                <div class="mailbox-tabs">
+                    <button class="m-tab active" onclick="switchMailboxTab('quarantine-list')">
+                        <i class="fa-solid fa-skull-crossbones" style="color: var(--accent-red);"></i>
+                        Quarantine Vault <span class="badge-count count-red" id="tab-cnt-quarantine">3</span>
+                    </button>
+                    <button class="m-tab" onclick="switchMailboxTab('review-list')">
+                        <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i>
+                        Human Review <span class="badge-count count-amber" id="tab-cnt-review">2</span>
+                    </button>
+                    <button class="m-tab" onclick="switchMailboxTab('safe-list')">
+                        <i class="fa-solid fa-shield-check" style="color: var(--accent-green);"></i>
+                        Verified Safe <span class="badge-count count-green" id="tab-cnt-safe">1</span>
+                    </button>
+                    <button class="m-tab" onclick="switchMailboxTab('sandbox-input')">
+                        <i class="fa-solid fa-terminal"></i> Sandbox
+                    </button>
+                </div>
+
+                <!-- List 1: Quarantined Emails -->
+                <div id="quarantine-list" class="mailbox-content active">
+                    <div class="mailbox-banner alert-red">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>High-Confidence Phishing Emails (Score &ge; 90%). Auto-quarantined into <strong>Quarantine Vault</strong> tag.</span>
+                    </div>
+                    <div class="email-card-list" id="quarantineCardList">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- List 2: Human Review Emails -->
+                <div id="review-list" class="mailbox-content">
+                    <div class="mailbox-banner alert-amber">
+                        <i class="fa-solid fa-user-gear"></i>
+                        <span>Borderline Emails (Score 60-89%). Tagged with <strong>Human Review</strong> in Inbox pending analyst verification.</span>
+                    </div>
+                    <div class="email-card-list" id="reviewCardList">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- List 3: Verified Safe Emails -->
+                <div id="safe-list" class="mailbox-content">
+                    <div class="mailbox-banner alert-green">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Clean Emails (Score &lt; 60%). Delivered to Inbox with <strong>Verified Safe</strong> tag badge.</span>
+                    </div>
+                    <div class="email-card-list" id="safeCardList">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Sandbox Raw Input -->
+                <div id="sandbox-input" class="mailbox-content">
+                    <div class="form-group">
+                        <label for="rawEmailInput" style="font-weight: 600; font-size: 0.88rem; margin-bottom: 0.5rem; display: block;">Test Custom Raw Email (Headers & Body):</label>
+                        <textarea id="rawEmailInput" class="code-font" rows="12" cols="80" placeholder="From: CEO <john.doe@company-alert.com>&#10;Return-Path: john.doe@company-alert.com&#10;Subject: Urgent: Verify Account Information Immediately&#10;Body: Please click here to verify your credentials: https://suspicious-link.com" style="width: 100%; min-height: 220px; font-family: 'JetBrains Mono', monospace; padding: 1rem; border-radius: 8px; background: #090d16; color: var(--text-primary); border: 1px solid var(--border-color); outline: none; line-height: 1.4; font-size: 0.85rem; resize: vertical;"></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="btnRunSandbox" onclick="runSandboxAnalysis()" style="margin-top: 0.75rem;">
+                        <i class="fa-solid fa-play"></i> Run Sandbox Analysis
+                    </button>
+                </div>
+            </section>
+
+            <!-- Loading Spinner Overlay -->
+            <div class="loading-overlay hidden" id="globalLoadingOverlay">
+                <div class="spinner-card">
+                    <div class="spinner"></div>
+                    <div class="spinner-text" id="spinnerText">Processing Emails with 5 AI Agents...</div>
+                </div>
+            </div>
+
+            <!-- Right Column: Agentic Forensics & Inspection Report -->
+            <section class="panel inspection-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-microscope"></i> Multi-Agent Forensics Inspector</h2>
+                    <button class="btn btn-sm btn-outline" onclick="copyMarkdownReport()">
+                        <i class="fa-solid fa-copy"></i> Copy Markdown Report
+                    </button>
+                </div>
+
+                <!-- Score Dial & Risk Banner -->
+                <div class="score-banner" id="scoreBanner">
+                    <div class="score-dial-container" id="scoreDial">
+                        <div class="score-value" id="scoreValue">--%</div>
+                        <div class="score-label">Risk Score</div>
+                    </div>
+                    <div class="score-details">
+                        <div class="threat-tier-badge tier-neutral" id="tierBadge">Select an Email</div>
+                        <div class="decision-title" id="decisionTitle">Click any email from the left mailboxes to inspect</div>
+                        <div class="action-summary" id="actionSummary">The 5 specialized agents will display full forensic reasoning below.</div>
+                    </div>
+                </div>
+
+                <!-- Analyst Override Action Bar (Visible for Human Review Items) -->
+                <div class="analyst-bar hidden" id="analystActionBar">
+                    <span><i class="fa-solid fa-user-shield"></i> <strong>Security Analyst Action Required:</strong></span>
+                    <div class="analyst-btns">
+                        <button class="btn btn-sm btn-green" onclick="executeAnalystAction('approve')">
+                            <i class="fa-solid fa-check"></i> Approve & Deliver
+                        </button>
+                        <button class="btn btn-sm btn-red" onclick="executeAnalystAction('quarantine')">
+                            <i class="fa-solid fa-ban"></i> Quarantine Email
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Report Tabs -->
+                <div class="report-content-wrapper">
+                    <div class="report-tabs">
+                        <button class="tab-btn active" onclick="switchReportTab('markdown-view')"><i class="fa-solid fa-code"></i> Markdown Report</button>
+                        <button class="tab-btn" onclick="switchReportTab('visual-cards')"><i class="fa-solid fa-network-wired"></i> 5-Agent Breakdown</button>
+                        <button class="tab-btn" onclick="switchReportTab('notification-draft')"><i class="fa-solid fa-paper-plane"></i> User Alert Draft</button>
+                    </div>
+
+                    <!-- Markdown View -->
+                    <div id="markdown-view" class="tab-content active">
+                        <pre class="markdown-display" id="markdownReportCode">Select an email from the left queue to view agent forensic report...</pre>
+                    </div>
+
+                    <!-- Visual 5-Agent Breakdown View -->
+                    <div id="visual-cards" class="tab-content">
+                        <div class="visual-grid">
+                            <div class="v-card">
+                                <h4><i class="fa-solid fa-envelope-open-text"></i> 1. Email Intake Agent</h4>
+                                <div class="v-body" id="v-intake-body">--</div>
+                            </div>
+                            <div class="v-card">
+                                <h4><i class="fa-solid fa-shield-virus"></i> 2. Domain Authenticity Agent</h4>
+                                <div class="v-body" id="v-domain-body">--</div>
+                            </div>
+                            <div class="v-card">
+                                <h4><i class="fa-solid fa-link-slash"></i> 3. Link Analysis Agent</h4>
+                                <div class="v-body" id="v-link-body">--</div>
+                            </div>
+                            <div class="v-card">
+                                <h4><i class="fa-solid fa-calculator"></i> 4. Confidence Scoring Agent</h4>
+                                <div class="v-body" id="v-score-body">--</div>
+                            </div>
+                            <div class="v-card full-width">
+                                <h4><i class="fa-solid fa-gears"></i> 5. Response Action Agent</h4>
+                                <div class="v-body" id="v-action-body">--</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Notification Draft Tab -->
+                    <div id="notification-draft" class="tab-content">
+                        <div class="notification-box" id="userNotificationPreview">
+                            No email selected. Select an email to view drafted notification.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        <!-- Developer Team Section (Team AOT) -->
+        <section class="panel dev-team-panel">
+            <div class="panel-header">
+                <h2><i class="fa-solid fa-code"></i> Developer Team — Team AOT</h2>
+                <span class="step-badge" style="background: linear-gradient(135deg, #06b6d4, #3b82f6); color: white;">PhishGuard AI Core Team</span>
+            </div>
+            <div class="dev-cards-grid">
+                <!-- Developer 1: V Naresh Reddy -->
+                <div class="dev-card">
+                    <div class="dev-photo-wrapper">
+                        <img src="dev_nikhil.jpg" alt="V Naresh Reddy" class="dev-photo">
+                    </div>
+                    <div class="dev-details">
+                        <div class="dev-name">V Naresh Reddy</div>
+                        <div class="dev-role"><i class="fa-solid fa-shield-halved"></i> Cybersecurity & Backend Engineer</div>
+                        <div class="dev-team-tag">Team AOT</div>
+                        <a href="tel:+916309975365" class="dev-phone">
+                            <i class="fa-solid fa-phone"></i> +91 6309975365
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Developer 2: Y Nikhil -->
+                <div class="dev-card">
+                    <div class="dev-photo-wrapper">
+                        <img src="dev_naresh.jpg" alt="Y Nikhil" class="dev-photo">
+                    </div>
+                    <div class="dev-details">
+                        <div class="dev-name">Y Nikhil</div>
+                        <div class="dev-role"><i class="fa-solid fa-brain"></i> Full-Stack & AI Systems Lead</div>
+                        <div class="dev-team-tag">Team AOT</div>
+                        <a href="tel:+919014635471" class="dev-phone">
+                            <i class="fa-solid fa-phone"></i> +91 9014635471
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Developer 3: G Kamalakar Reddy -->
+                <div class="dev-card">
+                    <div class="dev-photo-wrapper">
+                        <img src="dev_kamal.jpg" alt="G Kamalakar Reddy" class="dev-photo">
+                    </div>
+                    <div class="dev-details">
+                        <div class="dev-name">G Kamalakar Reddy</div>
+                        <div class="dev-role"><i class="fa-solid fa-code"></i> Front-End Developer</div>
+                        <div class="dev-team-tag">Team AOT</div>
+                        <a href="tel:+917981628699" class="dev-phone">
+                            <i class="fa-solid fa-phone"></i> +91 7981628699
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Developer Team Modal -->
+    <div class="modal-overlay hidden" id="devModal">
+        <div class="modal-card dev-modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-users-gear" style="color: var(--accent-cyan);"></i> Team AOT — Lead Developers</h3>
+                <button class="close-btn" onclick="closeDevModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="dev-modal-grid">
+                    <div class="dev-card-modal">
+                        <img src="dev_nikhil.jpg" alt="V Naresh Reddy" class="dev-photo-large">
+                        <h4>V Naresh Reddy</h4>
+                        <p class="dev-title">Cybersecurity & Backend Engineer</p>
+                        <span class="badge-tag">Team AOT</span>
+                        <a href="tel:+916309975365" class="dev-phone-link">
+                            <i class="fa-solid fa-phone"></i> +91 6309975365
+                        </a>
+                    </div>
+                    <div class="dev-card-modal">
+                        <img src="dev_naresh.jpg" alt="Y Nikhil" class="dev-photo-large">
+                        <h4>Y Nikhil</h4>
+                        <p class="dev-title">Full-Stack & AI Systems Lead</p>
+                        <span class="badge-tag">Team AOT</span>
+                        <a href="tel:+919014635471" class="dev-phone-link">
+                            <i class="fa-solid fa-phone"></i> +91 9014635471
+                        </a>
+                    </div>
+                    <div class="dev-card-modal">
+                        <img src="dev_kamal.jpg" alt="G Kamalakar Reddy" class="dev-photo-large">
+                        <h4>G Kamalakar Reddy</h4>
+                        <p class="dev-title">Front-End Developer</p>
+                        <span class="badge-tag">Team AOT</span>
+                        <a href="tel:+917981628699" class="dev-phone-link">
+                            <i class="fa-solid fa-phone"></i> +91 7981628699
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeDevModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

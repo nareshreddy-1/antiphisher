@@ -1,0 +1,19 @@
+# Netlify Deployment Configuration for PhishGuard AI
+[build]
+  publish = "."
+  command = ""
+
+# Production Headers
+[[headers]]
+  for = "/*"
+    [headers.values]
+      X-Frame-Options = "DENY"
+      X-XSS-Protection = "1; mode=block"
+      X-Content-Type-Options = "nosniff"
+      Referrer-Policy = "strict-origin-when-cross-origin"
+
+# SPA Fallback Redirects
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
